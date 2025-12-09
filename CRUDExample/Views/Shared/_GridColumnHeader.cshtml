@@ -1,0 +1,28 @@
+﻿@{
+    string columnName = ViewBag.ColumnName;
+    string displayName = ViewBag.DisplayName;
+    string iconClass = ViewBag.IconClass;
+    
+    string currentSearchBy = ViewBag.CurrentSearchBy;
+    string currentSearchString = ViewBag.CurrentSearchString;
+    string currentSortBy = ViewBag.CurrentSortBy;
+    string currentSortOrder = ViewBag.CurrentSortOrder.ToString();
+    
+    string nextSortOrder = (currentSortBy == columnName && currentSortOrder == "ASC") ? "DESC" : "ASC";
+    bool isCurrentSort = currentSortBy == columnName;
+}
+
+<a href="~/persons/index?searchBy=@currentSearchBy&searchString=@currentSearchString&sortBy=@columnName&sortOrder=@nextSortOrder" class="text-white text-decoration-none">
+    <i class="@iconClass me-1"></i>@displayName
+    @if (isCurrentSort)
+    {
+        @if (currentSortOrder == "ASC")
+        {
+            <i class="bi bi-arrow-up"></i>
+        }
+        else
+        {
+            <i class="bi bi-arrow-down"></i>
+        }
+    }
+</a>

@@ -1,0 +1,238 @@
+﻿@model IEnumerable<PersonResponse>
+
+@{
+    ViewBag.Title = "Persons";
+}
+
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h1 class="display-5 fw-bold text-primary">
+                        <i class="bi bi-people-fill me-2"></i>Persons Directory
+                    </h1>
+                    <p class="text-muted">Manage and view all person records</p>
+                </div>
+                <div>
+                    <a href="~/persons/create" class="btn btn-success btn-lg">
+                        <i class="bi bi-person-plus-fill me-2"></i>Add New Person
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Search Section -->
+    <div class="row mb-4">
+        <div class="col">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <form asp-controller="Persons" asp-action="Index" method="get">
+                        <div class="row g-3 align-items-end">
+                            <div class="col-md-3">
+                                <label for="searchBy" class="form-label fw-semibold">
+                                    <i class="bi bi-funnel me-1"></i>Search By
+                                </label>
+                                <select class="form-select" id="searchBy" name="searchBy">
+                                    <option value="0">Select Field</option>
+                                    @foreach (var field in ViewBag.SearchFields)
+                                    {
+                                        @if(field.Key == ViewBag.CurrentSearchBy)
+                                        {
+                                            <option value="@field.Key" selected>@field.Value</option>
+                                        }
+                                        else
+                                        {
+                                        <option value="@field.Key">@field.Value</option>
+                                        }
+                                    }
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="searchString" class="form-label fw-semibold">
+                                    <i class="bi bi-search me-1"></i>Search Text
+                                </label>
+                                <input type="text" class="form-control" id="searchString" name="searchString" placeholder="Enter search term..." value="@ViewBag.CurrentSearchString"/>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="d-grid gap-2 d-md-flex">
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="bi bi-search me-1"></i>Search
+                                    </button>
+                                    <a href="~/persons/index" class="btn btn-outline-secondary">
+                                        <i class="bi bi-arrow-clockwise me-1"></i>Clear
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @if (Model != null && Model.Any())
+    {
+        <div class="card shadow-sm">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">
+                    <i class="bi bi-table me-2"></i>All Persons (@Model.Count())
+                </h5>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover table-striped mb-0">
+                        <thead class="table-dark">
+                            <tr>
+                                <th scope="col">
+                                    @await Html.PartialAsync("_GridColumnHeader", new ViewDataDictionary(ViewData)
+                                    {
+                                        { "ColumnName", nameof(PersonResponse.PersonName) },
+                                        { "DisplayName", "Person Name" },
+                                        { "IconClass", "bi bi-person" }
+                                    })
+                                </th>
+                                <th scope="col">
+                                    @await Html.PartialAsync("_GridColumnHeader", new ViewDataDictionary(ViewData)
+                                    {
+                                        { "ColumnName", nameof(PersonResponse.Email) },
+                                        { "DisplayName", "Email" },
+                                        { "IconClass", "bi bi-envelope" }
+                                    })
+                                </th>
+                                <th scope="col">
+                                    @await Html.PartialAsync("_GridColumnHeader", new ViewDataDictionary(ViewData)
+                                    {
+                                        { "ColumnName", nameof(PersonResponse.DateOfBirth) },
+                                        { "DisplayName", "Date of Birth" },
+                                        { "IconClass", "bi bi-calendar-date" }
+                                    })
+                                </th>
+                                <th scope="col">
+                                    @await Html.PartialAsync("_GridColumnHeader", new ViewDataDictionary(ViewData)
+                                    {
+                                        { "ColumnName", nameof(PersonResponse.Age) },
+                                        { "DisplayName", "Age" },
+                                        { "IconClass", "bi bi-hash" }
+                                    })
+                                </th>
+                                <th scope="col">
+                                    @await Html.PartialAsync("_GridColumnHeader", new ViewDataDictionary(ViewData)
+                                    {
+                                        { "ColumnName", nameof(PersonResponse.Gender) },
+                                        { "DisplayName", "Gender" },
+                                        { "IconClass", "bi bi-gender-ambiguous" }
+                                    })
+                                </th>
+                                <th scope="col">
+                                    @await Html.PartialAsync("_GridColumnHeader", new ViewDataDictionary(ViewData)
+                                    {
+                                        { "ColumnName", nameof(PersonResponse.Country) },
+                                        { "DisplayName", "Country" },
+                                        { "IconClass", "bi bi-geo-alt" }
+                                    })
+                                </th>
+                                <th scope="col">
+                                    @await Html.PartialAsync("_GridColumnHeader", new ViewDataDictionary(ViewData)
+                                    {
+                                        { "ColumnName", nameof(PersonResponse.Address) },
+                                        { "DisplayName", "Address" },
+                                        { "IconClass", "bi bi-house" }
+                                    })
+                                </th>
+                                <th scope="col">
+                                    @await Html.PartialAsync("_GridColumnHeader", new ViewDataDictionary(ViewData)
+                                    {
+                                        { "ColumnName", nameof(PersonResponse.RecieveNewsLetters) },
+                                        { "DisplayName", "Newsletter" },
+                                        { "IconClass", "bi bi-envelope-check" }
+                                    })
+                                </th>
+                                <th scope="col" class="text-center"><i class="bi bi-gear me-1"></i>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var person in Model)
+                            {
+                                <tr>
+                                    <td class="fw-semibold">@person.PersonName</td>
+                                    <td>
+                                        <a href="mailto:@person.Email" class="text-decoration-none">
+                                            @person.Email
+                                        </a>
+                                    </td>
+                                    <td>@(person.DateOfBirth?.ToString("dd-MMM-yyyy") ?? "-")</td>
+                                    <td>
+                                        <span class="badge bg-info text-dark">@person.Age</span>
+                                    </td>
+                                    <td>
+                                        @if (person.Gender == "Male")
+                                        {
+                                            <span class="badge bg-primary">
+                                                <i class="bi bi-gender-male me-1"></i>@person.Gender
+                                            </span>
+                                        }
+                                        else if (person.Gender == "Female")
+                                        {
+                                            <span class="badge bg-danger">
+                                                <i class="bi bi-gender-female me-1"></i>@person.Gender
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-secondary">@person.Gender</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        <i class="bi bi-flag me-1"></i>@person.Country
+                                    </td>
+                                    <td>@person.Address</td>
+                                    <td>
+                                        @if (person.RecieveNewsLetters)
+                                        {
+                                            <span class="badge bg-success">
+                                                <i class="bi bi-check-circle me-1"></i>Yes
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-secondary">
+                                                <i class="bi bi-x-circle me-1"></i>No
+                                            </span>
+                                        }
+                                    </td>
+                                    <td class="text-center">
+                                        <div class="btn-group btn-group-sm" role="group">
+                                            <a asp-controller="Persons" asp-action="Update" asp-route-personID="@person.PersonId" class="btn btn-outline-primary" title="Edit">
+                                                <i class="bi bi-pencil-square"></i>
+                                            </a>
+                                            <a asp-controller="Persons" asp-action="Delete" asp-route-personID="@person.PersonId" class="btn btn-outline-danger" title="Delete">
+                                                <i class="bi bi-trash"></i>
+                                            </a>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="card-footer text-muted">
+                <small>Total records: <strong>@Model.Count()</strong></small>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="card shadow-sm">
+            <div class="card-body text-center py-5">
+                <i class="bi bi-inbox display-1 text-muted mb-3"></i>
+                <h3 class="text-muted">No persons found</h3>
+                <p class="text-muted">Get started by adding your first person record</p>
+                <a href="~/persons/create" class="btn btn-primary btn-lg mt-3">
+                    <i class="bi bi-person-plus-fill me-2"></i>Add First Person
+                </a>
+            </div>
+        </div>
+    }
+</div>

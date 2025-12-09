@@ -1,0 +1,154 @@
+﻿@model PersonUpdateRequest
+
+@{
+    ViewBag.Title = "Update Person";
+}
+
+<div class="container">
+    <div class="row mb-4">
+        <div class="col">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h1 class="display-5 fw-bold text-primary">
+                        <i class="bi bi-pencil-square me-2"></i>Update Person
+                    </h1>
+                    <p class="text-muted">Edit person record</p>
+                </div>
+                <div>
+                    <a asp-controller="Persons" asp-action="Index" class="btn btn-outline-secondary">
+                        <i class="bi bi-arrow-left me-1"></i>Back to List
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-8 mx-auto">
+            <div class="card shadow-sm">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">
+                        <i class="bi bi-file-earmark-person me-2"></i>Person Details
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form asp-controller="Persons" asp-action="Update" asp-route-personID="@Model.PersonID" method="post">
+                        <input type="hidden" asp-for="PersonID" />
+                        
+                        <div class="row g-3">
+                            <!-- Person Name -->
+                            <div class="col-md-6">
+                                <label asp-for="PersonName" class="form-label fw-semibold">
+                                    <i class="bi bi-person me-1"></i>Person Name <span class="text-danger">*</span>
+                                </label>
+                                <input asp-for="PersonName" class="form-control" placeholder="Enter full name" />
+                                <span asp-validation-for="PersonName" class="text-danger small"></span>
+                            </div>
+
+                            <!-- Email -->
+                            <div class="col-md-6">
+                                <label asp-for="Email" class="form-label fw-semibold">
+                                    <i class="bi bi-envelope me-1"></i>Email <span class="text-danger">*</span>
+                                </label>
+                                <input asp-for="Email" type="email" class="form-control" placeholder="email@example.com" />
+                                <span asp-validation-for="Email" class="text-danger small"></span>
+                            </div>
+
+                            <!-- Date of Birth -->
+                            <div class="col-md-6">
+                                <label asp-for="DateOfBirth" class="form-label fw-semibold">
+                                    <i class="bi bi-calendar-date me-1"></i>Date of Birth <span class="text-danger">*</span>
+                                </label>
+                                <input asp-for="DateOfBirth" type="date" class="form-control" />
+                                <span asp-validation-for="DateOfBirth" class="text-danger small"></span>
+                            </div>
+
+                            <!-- Gender -->
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold d-block">
+                                    <i class="bi bi-gender-ambiguous me-1"></i>Gender <span class="text-danger">*</span>
+                                </label>
+                                <div class="d-flex gap-3 flex-wrap">
+                                    @{
+                                        string[] genders = (string[])Enum.GetNames(typeof(GenderOptions));
+                                    }
+                                    @foreach (string gender in genders)
+                                    {
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" asp-for="Gender" value="@gender" />
+                                        <label class="form-check-label" asp-for="@gender">
+                                            <i class="bi bi-gender-@(gender == GenderOptions.Other.ToString() ? "ambiguous" : gender.ToLower()) text-primary me-1"></i>@gender
+                                        </label>
+                                    </div>
+                                    }
+                                </div>
+                                <span asp-validation-for="Gender" class="text-danger small d-block"></span>
+                            </div>
+
+                            <!-- Country -->
+                            <div class="col-md-6">
+                                <label asp-for="CountryId" class="form-label fw-semibold">
+                                    <i class="bi bi-geo-alt me-1"></i>Country
+                                </label>
+                                <select asp-for="CountryId" class="form-select" asp-items="ViewBag.Countries">
+                                    <option value="">-- Select Country --</option>
+                                </select>
+                                <span asp-validation-for="CountryId" class="text-danger small"></span>
+                            </div>
+
+                            <!-- Address -->
+                            <div class="col-md-6">
+                                <label asp-for="Address" class="form-label fw-semibold">
+                                    <i class="bi bi-house me-1"></i>Address
+                                </label>
+                                <textarea asp-for="Address" class="form-control" rows="3" placeholder="Enter address"></textarea>
+                                <span asp-validation-for="Address" class="text-danger small"></span>
+                            </div>
+
+                            <!-- Receive News Letters -->
+                            <div class="col-12">
+                                <div class="form-check">
+                                    <input asp-for="RecieveNewsLetters" class="form-check-input" />
+                                    <label asp-for="RecieveNewsLetters" class="form-check-label">
+                                        <i class="bi bi-envelope-check me-1"></i>Subscribe to newsletters
+                                    </label>
+                                </div>
+                            </div>
+
+                            <!-- Validation Summary -->
+                            <div class="col-12">
+                                <div asp-validation-summary="All" class="text-danger"></div>
+                                @if(ViewBag.Errors != null)
+                                {
+                                    <div class="text-danger">
+                                        @foreach (var error in ViewBag.Errors)
+                                        {
+                                            <div>@error</div>
+                                        }
+                                    </div>
+                                }
+                            </div>
+
+                            <!-- Buttons -->
+                            <div class="col-12">
+                                <hr class="my-3" />
+                                <div class="d-flex justify-content-end gap-2">
+                                    <a asp-controller="Persons" asp-action="Index" class="btn btn-outline-secondary">
+                                        <i class="bi bi-x-circle me-1"></i>Cancel
+                                    </a>
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="bi bi-save me-1"></i>Update Person
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

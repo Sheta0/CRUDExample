@@ -14,8 +14,8 @@ namespace CRUDTests
         private readonly ITestOutputHelper _testOutputHelper;
         public PersonsServiceTest(ITestOutputHelper testOutputHelper)
         {
-            _personsService = new PersonsService();
-            _countryService = new CountriesService();
+            _countryService = new CountriesService(false);
+            _personsService = new PersonsService(_countryService, false);
             _testOutputHelper = testOutputHelper;
         }
 

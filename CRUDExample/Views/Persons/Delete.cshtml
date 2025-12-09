@@ -1,0 +1,149 @@
+@model PersonResponse
+
+@{
+    ViewBag.Title = "Delete Person";
+}
+
+<div class="container">
+    <div class="row mb-4">
+        <div class="col">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h1 class="display-5 fw-bold text-danger">
+                        <i class="bi bi-trash-fill me-2"></i>Delete Person
+                    </h1>
+                    <p class="text-muted">Confirm deletion of person record</p>
+                </div>
+                <div>
+                    <a asp-controller="Persons" asp-action="Index" class="btn btn-outline-secondary">
+                        <i class="bi bi-arrow-left me-1"></i>Back to List
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-8 mx-auto">
+            <div class="alert alert-danger d-flex align-items-center" role="alert">
+                <i class="bi bi-exclamation-triangle-fill me-2 fs-4"></i>
+                <div>
+                    <strong>Warning!</strong> You are about to permanently delete this person record. This action cannot be undone.
+                </div>
+            </div>
+
+            <div class="card shadow-sm border-danger">
+                <div class="card-header bg-danger text-white">
+                    <h5 class="mb-0">
+                        <i class="bi bi-file-earmark-person me-2"></i>Person Details
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form asp-controller="Persons" asp-action="Delete" asp-route-personID="@Model.PersonId" method="post">
+                        <div class="row g-3">
+                            <!-- Person Name -->
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">
+                                    <i class="bi bi-person me-1"></i>Person Name
+                                </label>
+                                <input type="text" class="form-control" value="@Model.PersonName" disabled readonly />
+                            </div>
+
+                            <!-- Email -->
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">
+                                    <i class="bi bi-envelope me-1"></i>Email
+                                </label>
+                                <input type="email" class="form-control" value="@Model.Email" disabled readonly />
+                            </div>
+
+                            <!-- Date of Birth -->
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">
+                                    <i class="bi bi-calendar-date me-1"></i>Date of Birth
+                                </label>
+                                <input type="text" class="form-control" value="@(Model.DateOfBirth?.ToString("dd-MMM-yyyy") ?? "-")" disabled readonly />
+                            </div>
+
+                            <!-- Age -->
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">
+                                    <i class="bi bi-hash me-1"></i>Age
+                                </label>
+                                <input type="text" class="form-control" value="@Model.Age years" disabled readonly />
+                            </div>
+
+                            <!-- Gender -->
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">
+                                    <i class="bi bi-gender-ambiguous me-1"></i>Gender
+                                </label>
+                                <div class="input-group">
+                                    <span class="input-group-text">
+                                        @if (Model.Gender == "Male")
+                                        {
+                                            <i class="bi bi-gender-male text-primary"></i>
+                                        }
+                                        else if (Model.Gender == "Female")
+                                        {
+                                            <i class="bi bi-gender-female text-danger"></i>
+                                        }
+                                        else
+                                        {
+                                            <i class="bi bi-gender-ambiguous"></i>
+                                        }
+                                    </span>
+                                    <input type="text" class="form-control" value="@Model.Gender" disabled readonly />
+                                </div>
+                            </div>
+
+                            <!-- Country -->
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">
+                                    <i class="bi bi-geo-alt me-1"></i>Country
+                                </label>
+                                <div class="input-group">
+                                    <span class="input-group-text">
+                                        <i class="bi bi-flag"></i>
+                                    </span>
+                                    <input type="text" class="form-control" value="@Model.Country" disabled readonly />
+                                </div>
+                            </div>
+
+                            <!-- Address -->
+                            <div class="col-md-12">
+                                <label class="form-label fw-semibold">
+                                    <i class="bi bi-house me-1"></i>Address
+                                </label>
+                                <textarea class="form-control" rows="3" disabled readonly>@Model.Address</textarea>
+                            </div>
+
+                            <!-- Receive News Letters -->
+                            <div class="col-12">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" @(Model.RecieveNewsLetters ? "checked" : "") disabled />
+                                    <label class="form-check-label text-muted">
+                                        <i class="bi bi-envelope-check me-1"></i>Subscribe to newsletters
+                                    </label>
+                                </div>
+                            </div>
+
+                            <!-- Buttons -->
+                            <div class="col-12">
+                                <hr class="my-3" />
+                                <div class="d-flex justify-content-end gap-2">
+                                    <a asp-controller="Persons" asp-action="Index" class="btn btn-outline-secondary btn-lg">
+                                        <i class="bi bi-x-circle me-1"></i>Cancel
+                                    </a>
+                                    <button type="submit" class="btn btn-danger btn-lg">
+                                        <i class="bi bi-trash me-1"></i>Confirm Delete
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

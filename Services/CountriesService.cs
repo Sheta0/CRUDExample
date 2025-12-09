@@ -8,9 +8,21 @@ namespace Services
     {
         private readonly List<Country> _countries;
 
-        public CountriesService()
+        public CountriesService(bool initialize = true)
         {
             _countries = new List<Country>();
+
+            if (initialize)
+            {
+                _countries.AddRange(new List<Country> {
+                        new Country() { CountryID = Guid.Parse("85f4be36-720e-4f1d-9a1d-52604acc38b8"), CountryName = "USA" },
+                        new Country() { CountryID = Guid.Parse("9d2bb54b-a0fc-405b-8880-e65fbc64a583"), CountryName = "UK" },
+                        new Country() { CountryID = Guid.Parse("f078bc7b-8043-4053-bf0d-8f3b8239c1c7"), CountryName = "Japan" },
+                        new Country() { CountryID = Guid.Parse("c5f8328d-fbea-441f-be06-f7f86e89eb45"), CountryName = "South Korea" },
+                        new Country() { CountryID = Guid.Parse("0da1df54-bae5-4663-91e1-e396e43516a8"), CountryName = "Egypt" }
+                });
+            }
+
         }
         public CountryResponse AddCountry(CountryAddRequest? countryAddRequest)
         {

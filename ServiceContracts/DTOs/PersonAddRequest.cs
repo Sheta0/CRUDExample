@@ -24,8 +24,11 @@ namespace ServiceContracts.DTOs
         [Required(ErrorMessage = "Date of Birth can't be blank")]
         [MinimumAge(18, ErrorMessage = "Age must be at least 18 years")]
         public DateTime? DateOfBirth { get; set; }
+
         [Required(ErrorMessage = "Gender can't be blank")]
         public GenderOptions? Gender { get; set; }
+
+        [Required(ErrorMessage = "Please select a country")]
         public Guid? CountryId { get; set; }
         public string? Address { get; set; }
         public bool RecieveNewsLetters { get; set; }

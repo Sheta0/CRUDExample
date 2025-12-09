@@ -8,9 +8,9 @@ namespace ServiceContracts.Contracts
         /// <summary>
         /// Adds a new person to the system using the specified request data.
         /// </summary>
-        /// <param name="personAddRequest">An object containing the details of the person to add. Cannot be null.</param>
-        /// <returns>A response object containing information about the newly added person, including any generated identifiers
-        /// or status information.</returns>
+        /// <param name="personAddRequest">An object containing the details of the person to add. If null, throws an ArgumentNullException.</param>
+        /// <returns>A PersonResponse object containing the result of the add operation, including the newly created person's
+        /// information and any relevant status details.</returns>
         PersonResponse AddPerson(PersonAddRequest? personAddRequest);
 
         /// <summary>
