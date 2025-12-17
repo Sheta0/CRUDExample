@@ -11,7 +11,7 @@ namespace CRUDExample.Controllers
     {
         [Route("[action]")]
         [Route("/")]
-        public IActionResult Index(string searchBy, string? searchString, string sortBy = nameof(PersonResponse.PersonName), SortOrderOptions sortOrder = SortOrderOptions.ASC)
+        public async Task<IActionResult> Index(string searchBy, string? searchString, string sortBy = nameof(PersonResponse.PersonName), SortOrderOptions sortOrder = SortOrderOptions.ASC)
         {
             ViewBag.SearchFields = new Dictionary<string, string>()
             {
@@ -23,11 +23,11 @@ namespace CRUDExample.Controllers
                 { nameof(PersonResponse.Address), "Address"  },
             };
 
-            List<PersonResponse> allPersons = personsService.GetFilteredPersons(searchBy, searchString);
+            List<PersonResponse> allPersons = await personsService.GetFilteredPersons(searchBy, searchString);
             ViewBag.CurrentSearchBy = searchBy;
             ViewBag.CurrentSearchString = searchString;
 
-            List<PersonResponse> sortedPersons = personsService.GetSortedPersons(allPersons, sortBy, sortOrder);
+            List<PersonResponse> sortedPersons = await personsService.GetSortedPersons(allPersons, sortBy, sortOrder);
             ViewBag.CurrentSortBy = sortBy;
             ViewBag.CurrentSortOrder = sortOrder;
 
@@ -36,9 +36,10 @@ namespace CRUDExample.Controllers
 
         [HttpGet]
         [Route("[action]")]
-        public IActionResult Create()
+        public async Task<IActionResult> Create()
         {
-            ViewBag.Countries = countriesService.GetAllCountries().Select(country =>
+            var countries = await countriesService.GetAllCountries();
+            ViewBag.Countries = countries.Select(country =>
                 new SelectListItem
                 {
                     Text = country.CountryName,
@@ -51,25 +52,25 @@ namespace CRUDExample.Controllers
 
         [HttpPost]
         [Route("[action]")]
-        public IActionResult Create(PersonAddRequest? personAddRequest)
+        public async Task<IActionResult> Create(PersonAddRequest? personAddRequest)
         {
             if (!ModelState.IsValid)
             {
-                ViewBag.Countries = countriesService.GetAllCountries();
+                ViewBag.Countries = await countriesService.GetAllCountries();
 
                 ViewBag.Errors = ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage).ToList();
                 return View(personAddRequest);
             }
 
-            personsService.AddPerson(personAddRequest);
+            await personsService.AddPerson(personAddRequest);
             return RedirectToAction("Index");
         }
 
         [HttpGet]
         [Route("[action]/{personID:guid}")]
-        public IActionResult Update(Guid personID)
+        public async Task<IActionResult> Update(Guid personID)
         {
-            PersonResponse? personResponse = personsService.GetPersonById(personID);
+            PersonResponse? personResponse = await personsService.GetPersonById(personID);
             if (personResponse == null)
             {
                 return RedirectToAction("Index");
@@ -77,7 +78,8 @@ namespace CRUDExample.Controllers
 
             PersonUpdateRequest personUpdateRequest = personResponse.ToPersonUpdateRequest();
 
-            ViewBag.Countries = countriesService.GetAllCountries().Select(country =>
+            var countries = await countriesService.GetAllCountries();
+            ViewBag.Countries = countries.Select(country =>
                 new SelectListItem
                 {
                     Text = country.CountryName,
@@ -90,11 +92,12 @@ namespace CRUDExample.Controllers
 
         [HttpPost]
         [Route("[action]/{personID:guid}")]
-        public IActionResult Update(PersonUpdateRequest? personUpdateRequest)
+        public async Task<IActionResult> Update(PersonUpdateRequest? personUpdateRequest)
         {
             if (!ModelState.IsValid)
             {
-                ViewBag.Countries = countriesService.GetAllCountries().Select(country =>
+                var countries = await countriesService.GetAllCountries();
+                ViewBag.Countries = countries.Select(country =>
                     new SelectListItem
                     {
                         Text = country.CountryName,
@@ -106,21 +109,21 @@ namespace CRUDExample.Controllers
                 return View(personUpdateRequest);
             }
 
-            PersonResponse? existingPerson = personsService.GetPersonById(personUpdateRequest!.PersonID);
+            PersonResponse? existingPerson = await personsService.GetPersonById(personUpdateRequest!.PersonID);
             if (existingPerson == null)
             {
                 return RedirectToAction("Index");
             }
 
-            personsService.UpdatePerson(personUpdateRequest);
+            await personsService.UpdatePerson(personUpdateRequest);
             return RedirectToAction("Index");
         }
 
         [HttpGet]
         [Route("[action]/{personID:guid}")]
-        public IActionResult Delete(Guid personID)
+        public async Task<IActionResult> Delete(Guid personID)
         {
-            PersonResponse? personResponse = personsService.GetPersonById(personID);
+            PersonResponse? personResponse = await personsService.GetPersonById(personID);
             if (personResponse == null)
                 return RedirectToAction("Index");
 
@@ -129,13 +132,13 @@ namespace CRUDExample.Controllers
 
         [HttpPost]
         [Route("[action]/{personID:guid}")]
-        public IActionResult Delete(PersonResponse personResponse)
+        public async Task<IActionResult> Delete(PersonResponse personResponse)
         {
-            PersonResponse? existingPerson = personsService.GetPersonById(personResponse.PersonId);
+            PersonResponse? existingPerson = await personsService.GetPersonById(personResponse.PersonID);
             if (existingPerson == null)
                 return RedirectToAction("Index");
 
-            personsService.DeletePerson(personResponse.PersonId);
+            await personsService.DeletePerson(personResponse.PersonID);
             return RedirectToAction("Index");
         }
     }

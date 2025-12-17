@@ -1,57 +1,16 @@
 ﻿using Entities;
+using RepositoryContracts;
 using ServiceContracts.Contracts;
 using ServiceContracts.DTOs;
 using ServiceContracts.Enums;
 using Services.Helpers;
+using System.Linq.Expressions;
 
 namespace Services
 {
-    public class PersonsService : IPersonsService
+    public class PersonsService(IPersonsRepository personsRepository) : IPersonsService
     {
-        private readonly List<Person> _persons;
-        private readonly ICountriesService _countriesService;
-
-        public PersonsService(ICountriesService countriesService, bool initialize = true)
-        {
-            _persons = new List<Person>();
-            _countriesService = countriesService;
-
-            if (initialize)
-            {
-                _persons.AddRange(new List<Person>()
-                {
-                    new Person() { PersonId = Guid.Parse("0b941f70-5e01-4fda-bc28-5d833cdd0731"), PersonName = "John Smith", Email = "john.smith@example.com", DateOfBirth = DateTime.Parse("1985-03-15"), Gender = "Male", CountryId = Guid.Parse("85f4be36-720e-4f1d-9a1d-52604acc38b8"), Address = "123 Main St, New York", RecieveNewsLetters = true },
-                    new Person() { PersonId = Guid.Parse("ff0921ac-2dea-4181-8f08-c0f0cdda1412"), PersonName = "Emma Johnson", Email = "emma.johnson@example.com", DateOfBirth = DateTime.Parse("1990-07-22"), Gender = "Female", CountryId = Guid.Parse("9d2bb54b-a0fc-405b-8880-e65fbc64a583"), Address = "456 Oxford Street, London", RecieveNewsLetters = false },
-                    new Person() { PersonId = Guid.Parse("ae9696fb-9516-4826-ab77-66794199c719"), PersonName = "Yuki Tanaka", Email = "yuki.tanaka@example.com", DateOfBirth = DateTime.Parse("1988-11-10"), Gender = "Female", CountryId = Guid.Parse("f078bc7b-8043-4053-bf0d-8f3b8239c1c7"), Address = "789 Shibuya, Tokyo", RecieveNewsLetters = true },
-                    new Person() { PersonId = Guid.Parse("31bd9468-568d-4b7d-ab6f-3ac86baadceb"), PersonName = "Michael Brown", Email = "michael.brown@example.com", DateOfBirth = DateTime.Parse("1992-05-08"), Gender = "Male", CountryId = Guid.Parse("85f4be36-720e-4f1d-9a1d-52604acc38b8"), Address = "321 Park Ave, Los Angeles", RecieveNewsLetters = true },
-                    new Person() { PersonId = Guid.Parse("096845a7-daa9-41a0-adaf-e802ae8ecfe6"), PersonName = "Ji-woo Kim", Email = "jiwoo.kim@example.com", DateOfBirth = DateTime.Parse("1995-02-14"), Gender = "Female", CountryId = Guid.Parse("c5f8328d-fbea-441f-be06-f7f86e89eb45"), Address = "555 Gangnam-gu, Seoul", RecieveNewsLetters = false },
-                    new Person() { PersonId = Guid.Parse("88c4108c-b0f5-40a0-b772-d26de8ddb50c"), PersonName = "Ahmed Hassan", Email = "ahmed.hassan@example.com", DateOfBirth = DateTime.Parse("1987-09-30"), Gender = "Male", CountryId = Guid.Parse("0da1df54-bae5-4663-91e1-e396e43516a8"), Address = "777 Nile Street, Cairo", RecieveNewsLetters = true },
-                    new Person() { PersonId = Guid.Parse("d186ef0e-cb14-4d8b-965e-1aa62003c732"), PersonName = "Sophie Williams", Email = "sophie.williams@example.com", DateOfBirth = DateTime.Parse("1993-12-25"), Gender = "Female", CountryId = Guid.Parse("9d2bb54b-a0fc-405b-8880-e65fbc64a583"), Address = "888 Baker Street, Manchester", RecieveNewsLetters = true },
-                    new Person() { PersonId = Guid.Parse("b05db680-eb67-4adb-a95b-37e72a1f317f"), PersonName = "Hiroshi Yamamoto", Email = "hiroshi.yamamoto@example.com", DateOfBirth = DateTime.Parse("1982-06-18"), Gender = "Male", CountryId = Guid.Parse("f078bc7b-8043-4053-bf0d-8f3b8239c1c7"), Address = "999 Osaka Boulevard, Osaka", RecieveNewsLetters = false },
-                    new Person() { PersonId = Guid.Parse("a0e2d361-6600-4c35-adc5-273f0035e587"), PersonName = "Sarah Davis", Email = "sarah.davis@example.com", DateOfBirth = DateTime.Parse("1991-04-05"), Gender = "Female", CountryId = Guid.Parse("85f4be36-720e-4f1d-9a1d-52604acc38b8"), Address = "111 Washington Ave, Chicago", RecieveNewsLetters = true },
-                    new Person() { PersonId = Guid.Parse("7804d8a3-a475-4ee4-9326-9a287d0413e5"), PersonName = "Min-jun Park", Email = "minjun.park@example.com", DateOfBirth = DateTime.Parse("1989-08-12"), Gender = "Male", CountryId = Guid.Parse("c5f8328d-fbea-441f-be06-f7f86e89eb45"), Address = "222 Busan Street, Busan", RecieveNewsLetters = false }
-                });
-            }
-        }
-
-        /// <summary>
-        /// Converts a <see cref="Person"/> instance to a <see cref="PersonResponse"/>, including country name
-        /// information.
-        /// </summary>
-        /// <remarks>If the person's country ID does not correspond to a known country, the country name
-        /// in the response will be null.</remarks>
-        /// <param name="person">The <see cref="Person"/> object to convert. Cannot be null.</param>
-        /// <returns>A <see cref="PersonResponse"/> representing the provided person, with the country name populated if
-        /// available.</returns>
-        private PersonResponse ConvertPersonToPersonResponse(Person person)
-        {
-            PersonResponse personResponse = person.ToPersonResponse();
-            personResponse.Country = _countriesService.GetCountryById(person.CountryId)?.CountryName;
-
-            return personResponse;
-        }
-
-        public PersonResponse AddPerson(PersonAddRequest? personAddRequest)
+        public async Task<PersonResponse> AddPerson(PersonAddRequest? personAddRequest)
         {
             // check if personAddRequest is null
             if (personAddRequest == null)
@@ -65,83 +24,79 @@ namespace Services
             // convert personAddRequest to Person
             Person person = personAddRequest.ToPerson();
 
-            // generate new PersonId
-            person.PersonId = Guid.NewGuid();
+            // generate new PersonID
+            person.PersonID = Guid.NewGuid();
 
-            // add Person to _persons list
-            _persons.Add(person);
+            // add Person using repository
+            await personsRepository.AddPerson(person);
 
             // convert Person to PersonResponse
-            PersonResponse personResponse = ConvertPersonToPersonResponse(person);
-
-            return personResponse;
+            return person.ToPersonResponse();
         }
-        public List<PersonResponse> GetAllPersons()
+
+        public async Task<List<PersonResponse>> GetAllPersons()
         {
-            return _persons.Select(person => ConvertPersonToPersonResponse(person)).ToList();
+            var persons = await personsRepository.GetAllPersons();
+
+            return persons.Select(person => person.ToPersonResponse()).ToList();
         }
 
-        public PersonResponse? GetPersonById(Guid? personId)
+        public async Task<PersonResponse?> GetPersonById(Guid? personId)
         {
             if (personId == null)
                 return null;
 
-            Person? person = _persons.FirstOrDefault(p => p.PersonId == personId);
+            Person? person = await personsRepository.GetPersonByID(personId.Value);
 
             if (person is null)
                 return null;
 
-            PersonResponse personResponse = ConvertPersonToPersonResponse(person);
-
-            return personResponse;
+            return person.ToPersonResponse();
         }
 
-        public List<PersonResponse> GetFilteredPersons(string searchBy, string? searchString)
+        public async Task<List<PersonResponse>> GetFilteredPersons(string searchBy, string? searchString)
         {
-            List<PersonResponse> allPersons = GetAllPersons();
+            List<Person> persons;
 
             // check if "searchBy" or "searchString" is null
             if (string.IsNullOrEmpty(searchBy) || string.IsNullOrEmpty(searchString))
             {
-                return allPersons;
+                persons = await personsRepository.GetAllPersons();
+            }
+            else
+            {
+                Expression<Func<Person, bool>> predicate = searchBy switch
+                {
+                    nameof(PersonResponse.PersonName) => person => person.PersonName != null &&
+                                                                    person.PersonName.Contains(searchString),
+
+                    nameof(PersonResponse.Email) => person => person.Email != null &&
+                                                              person.Email.Contains(searchString),
+
+                    nameof(PersonResponse.DateOfBirth) => person => person.DateOfBirth != null &&
+                                                                     person.DateOfBirth.Value.ToString("dd-MMMM-yyyy")
+                                                                     .Contains(searchString),
+
+                    nameof(PersonResponse.Gender) => person => person.Gender != null &&
+                                                               person.Gender.StartsWith(searchString),
+
+                    nameof(PersonResponse.CountryID) => person => person.Country != null &&
+                                                                person.Country.CountryName != null &&
+                                                                person.Country.CountryName.Contains(searchString),
+
+                    nameof(PersonResponse.Address) => person => person.Address != null &&
+                                                                person.Address.Contains(searchString),
+
+                    _ => person => true
+                };
+
+                persons = await personsRepository.GetFilteredPersons(predicate);
             }
 
-            List<PersonResponse> filteredPersons = searchBy switch
-            {
-                nameof(PersonResponse.PersonName) => allPersons.Where(person => (!string.IsNullOrEmpty(person.PersonName)) &&
-                                                                    person.PersonName.Contains(searchString, StringComparison.OrdinalIgnoreCase))
-                                                                    .ToList(),
-
-                nameof(PersonResponse.Email) => allPersons.Where(person => (!string.IsNullOrEmpty(person.Email)) &&
-                                                                    person.Email.Contains(searchString, StringComparison.OrdinalIgnoreCase))
-                                                                    .ToList(),
-
-                nameof(PersonResponse.DateOfBirth) => allPersons.Where(person => person.DateOfBirth != null &&
-                                                                             person.DateOfBirth.Value.ToString("dd-MMMM-yyyy")
-                                                                             .Contains(searchString, StringComparison.OrdinalIgnoreCase))
-                                                                             .ToList(),
-
-                nameof(PersonResponse.Gender) => allPersons.Where(person => (!string.IsNullOrEmpty(person.Gender)) &&
-                                                                         person.Gender.StartsWith(searchString, StringComparison.OrdinalIgnoreCase))
-                                                                         .ToList(),
-
-                nameof(PersonResponse.Country) => allPersons.Where(person => (!string.IsNullOrEmpty(person.Country)) &&
-                                                                            person.Country.Contains(searchString, StringComparison.OrdinalIgnoreCase))
-                                                                            .ToList(),
-
-                nameof(PersonResponse.Address) => allPersons.Where(person => (!string.IsNullOrEmpty(person.Address)) &&
-                                                                          person.Address.Contains(searchString, StringComparison.OrdinalIgnoreCase))
-                                                                          .ToList(),
-                nameof(PersonResponse.Age) => allPersons.Where(person => person.Age != null &&
-                                                                      person.Age.Value.ToString().Contains(searchString, StringComparison.OrdinalIgnoreCase))
-                                                                      .ToList(),
-                _ => allPersons
-            };
-
-            return filteredPersons;
+            return persons.Select(person => person.ToPersonResponse()).ToList();
         }
 
-        public List<PersonResponse> GetSortedPersons(List<PersonResponse> allPersons, string sortBy, SortOrderOptions sortOrder)
+        public async Task<List<PersonResponse>> GetSortedPersons(List<PersonResponse> allPersons, string sortBy, SortOrderOptions sortOrder)
         {
             if (string.IsNullOrEmpty(sortBy))
                 return allPersons;
@@ -172,9 +127,9 @@ namespace Services
                                                    allPersons.OrderBy(person => person.Address, StringComparer.OrdinalIgnoreCase).ToList() :
                                                    allPersons.OrderByDescending(person => person.Address, StringComparer.OrdinalIgnoreCase).ToList(),
 
-                nameof(PersonResponse.RecieveNewsLetters) => sortOrder == SortOrderOptions.ASC ?
-                                                               allPersons.OrderBy(person => person.RecieveNewsLetters).ToList() :
-                                                               allPersons.OrderByDescending(person => person.RecieveNewsLetters).ToList(),
+                nameof(PersonResponse.ReceiveNewsLetters) => sortOrder == SortOrderOptions.ASC ?
+                                                               allPersons.OrderBy(person => person.ReceiveNewsLetters).ToList() :
+                                                               allPersons.OrderByDescending(person => person.ReceiveNewsLetters).ToList(),
 
                 nameof(PersonResponse.Country) => sortOrder == SortOrderOptions.ASC ?
                                                    allPersons.OrderBy(person => person.Country, StringComparer.OrdinalIgnoreCase).ToList() :
@@ -185,7 +140,7 @@ namespace Services
             return sortedPersons;
         }
 
-        public PersonResponse UpdatePerson(PersonUpdateRequest? personUpdateRequest)
+        public async Task<PersonResponse> UpdatePerson(PersonUpdateRequest? personUpdateRequest)
         {
             // check if personUpdateRequest is null
             if (personUpdateRequest == null)
@@ -194,8 +149,9 @@ namespace Services
             }
             // Model Validation
             ValidationHelper.ModelValidation(personUpdateRequest);
-            // find the person to update in the _persons list
-            Person? matchingPerson = _persons.FirstOrDefault(p => p.PersonId == personUpdateRequest.PersonID);
+
+            // find the person to update using repository
+            Person? matchingPerson = await personsRepository.GetPersonByID(personUpdateRequest.PersonID);
             if (matchingPerson == null)
             {
                 throw new ArgumentException($"Person with ID {personUpdateRequest.PersonID} not found.", nameof(personUpdateRequest.PersonID));
@@ -207,21 +163,24 @@ namespace Services
             matchingPerson.DateOfBirth = personUpdateRequest.DateOfBirth;
             matchingPerson.Gender = personUpdateRequest.Gender.ToString();
             matchingPerson.Address = personUpdateRequest.Address;
-            matchingPerson.CountryId = personUpdateRequest.CountryId;
-            matchingPerson.RecieveNewsLetters = personUpdateRequest.RecieveNewsLetters;
+            matchingPerson.CountryID = personUpdateRequest.CountryID;
+            matchingPerson.ReceiveNewsLetters = personUpdateRequest.ReceiveNewsLetters;
 
-            return ConvertPersonToPersonResponse(matchingPerson);
+            await personsRepository.UpdatePerson(matchingPerson);
+
+            return matchingPerson.ToPersonResponse();
         }
 
-        public bool DeletePerson(Guid? personId)
+        public async Task<bool> DeletePerson(Guid? personId)
         {
             if (personId == null)
                 throw new ArgumentNullException(nameof(personId), "Person ID cannot be null.");
-            Person? personToDelete = _persons.FirstOrDefault(p => p.PersonId == personId);
+
+            Person? personToDelete = await personsRepository.GetPersonByID(personId.Value);
             if (personToDelete == null)
                 return false;
-            _persons.Remove(personToDelete);
-            return true;
+
+            return await personsRepository.DeletePersonByID(personId.Value);
         }
     }
 }

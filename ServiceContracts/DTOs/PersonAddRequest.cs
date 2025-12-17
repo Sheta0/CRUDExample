@@ -29,9 +29,9 @@ namespace ServiceContracts.DTOs
         public GenderOptions? Gender { get; set; }
 
         [Required(ErrorMessage = "Please select a country")]
-        public Guid? CountryId { get; set; }
+        public Guid? CountryID { get; set; }
         public string? Address { get; set; }
-        public bool RecieveNewsLetters { get; set; }
+        public bool ReceiveNewsLetters { get; set; }
 
         /// <summary>
         /// Creates a new <see cref="Person"/> instance populated with the current object's data (Converts <see cref="PersonAddRequest"/> to <see cref="Person"/>).
@@ -46,9 +46,9 @@ namespace ServiceContracts.DTOs
                 Email = this.Email,
                 DateOfBirth = this.DateOfBirth,
                 Gender = this.Gender.ToString(),
-                CountryId = this.CountryId,
+                CountryID = this.CountryID,
                 Address = this.Address,
-                RecieveNewsLetters = this.RecieveNewsLetters
+                ReceiveNewsLetters = this.ReceiveNewsLetters
             };
         }
     }

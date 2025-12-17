@@ -39,7 +39,7 @@
                     </h5>
                 </div>
                 <div class="card-body">
-                    <form asp-controller="Persons" asp-action="Delete" asp-route-personID="@Model.PersonId" method="post">
+                    <form asp-controller="Persons" asp-action="Delete" asp-route-personID="@Model.PersonID" method="post">
                         <div class="row g-3">
                             <!-- Person Name -->
                             <div class="col-md-6">
@@ -121,7 +121,7 @@
                             <!-- Receive News Letters -->
                             <div class="col-12">
                                 <div class="form-check">
-                                    <input class="form-check-input" type="checkbox" @(Model.RecieveNewsLetters ? "checked" : "") disabled />
+                                    <input class="form-check-input" type="checkbox" @(Model.ReceiveNewsLetters ? "checked" : "") disabled />
                                     <label class="form-check-label text-muted">
                                         <i class="bi bi-envelope-check me-1"></i>Subscribe to newsletters
                                     </label>

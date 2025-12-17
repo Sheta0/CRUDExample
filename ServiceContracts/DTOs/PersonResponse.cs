@@ -12,15 +12,15 @@ namespace ServiceContracts.DTOs
     /// equality comparison by overriding <see cref="Equals(object)"/>.</remarks>
     public class PersonResponse
     {
-        public Guid PersonId { get; set; }
+        public Guid PersonID { get; set; }
         public string? PersonName { get; set; }
         public string? Email { get; set; }
         public DateTime? DateOfBirth { get; set; }
         public string? Gender { get; set; }
-        public Guid? CountryId { get; set; }
+        public Guid? CountryID { get; set; }
         public string? Country { get; set; }
         public string? Address { get; set; }
-        public bool RecieveNewsLetters { get; set; }
+        public bool ReceiveNewsLetters { get; set; }
         public double? Age { get; set; }
 
         public override bool Equals(object? obj)
@@ -31,38 +31,38 @@ namespace ServiceContracts.DTOs
             if (obj is not PersonResponse other)
                 return false;
 
-            return PersonId == other.PersonId &&
+            return PersonID == other.PersonID &&
                    PersonName == other.PersonName &&
                    Email == other.Email &&
                    DateOfBirth == other.DateOfBirth &&
                    Gender == other.Gender &&
-                   CountryId == other.CountryId &&
+                   CountryID == other.CountryID &&
                    Address == other.Address &&
-                   RecieveNewsLetters == other.RecieveNewsLetters;
+                   ReceiveNewsLetters == other.ReceiveNewsLetters;
         }
 
         public override int GetHashCode()
         {
-            return HashCode.Combine(PersonId, PersonName, Email, DateOfBirth, Gender, CountryId, Country, Address);
+            return HashCode.Combine(PersonID, PersonName, Email, DateOfBirth, Gender, CountryID, Country, Address);
         }
 
         public override string ToString()
         {
-            return $"PersonResponse [PersonId={PersonId}, PersonName={PersonName}, Email={Email}, DateOfBirth={DateOfBirth?.ToString("dd-MMM-yyyy")}, Gender={Gender}, CountryId={CountryId}, Country={Country}, Address={Address}, RecieveNewsLetters={RecieveNewsLetters}, Age={Age}]";
+            return $"PersonResponse [PersonId={PersonID}, PersonName={PersonName}, Email={Email}, DateOfBirth={DateOfBirth?.ToString("dd-MMM-yyyy")}, Gender={Gender}, CountryId={CountryID}, Country={Country}, Address={Address}, ReceiveNewsLetters={ReceiveNewsLetters}, Age={Age}]";
         }
 
         public PersonUpdateRequest ToPersonUpdateRequest()
         {
             return new PersonUpdateRequest
             {
-                PersonID = this.PersonId,
+                PersonID = this.PersonID,
                 PersonName = this.PersonName,
                 Email = this.Email,
                 DateOfBirth = this.DateOfBirth,
-                Gender = (GenderOptions)Enum.Parse(typeof(GenderOptions), Gender, true),
+                Gender = string.IsNullOrEmpty(Gender) ? default : (GenderOptions)Enum.Parse(typeof(GenderOptions), Gender, true),
                 Address = this.Address,
-                CountryId = this.CountryId,
-                RecieveNewsLetters = this.RecieveNewsLetters
+                CountryID = this.CountryID,
+                ReceiveNewsLetters = this.ReceiveNewsLetters
             };
         }
     }
@@ -82,21 +82,21 @@ namespace ServiceContracts.DTOs
         {
             return new PersonResponse
             {
-                PersonId = person.PersonId,
+                PersonID = person.PersonID,
                 PersonName = person.PersonName,
                 Email = person.Email,
                 DateOfBirth = person.DateOfBirth,
                 Gender = person.Gender,
-                CountryId = person.CountryId,
+                CountryID = person.CountryID,
                 Address = person.Address,
-                RecieveNewsLetters = person.RecieveNewsLetters,
+                ReceiveNewsLetters = person.ReceiveNewsLetters,
                 Age = person.DateOfBirth != null
                     ? Math.Round((DateTime.Now - person.DateOfBirth.Value).TotalDays / 365.25)
-                    : null
+                    : null,
+                Country = person.Country?.CountryName
             };
 
         }
-
 
     }
 }

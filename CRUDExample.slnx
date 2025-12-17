@@ -3,5 +3,7 @@
   <Project Path="F:/FINAL STEP/ASP.NET/Udemy/CRUDExample/CRUDTests/CRUDTests.csproj" Id="ac7a9b1e-11b3-4020-ba91-4328a3a034ac" />
   <Project Path="F:/FINAL STEP/ASP.NET/Udemy/CRUDExample/Entities/Entities.csproj" Id="4915c238-e437-4029-8577-0e5a16e39d62" />
   <Project Path="F:/FINAL STEP/ASP.NET/Udemy/CRUDExample/ServiceContracts/ServiceContracts.csproj" Id="5448fb33-23fd-4124-9ee7-dbf4ce667774" />
+  <Project Path="Repositories/Repositories.csproj" Id="51638250-1a38-4bf3-8972-1c598e2244db" />
+  <Project Path="RepositoryContracts/RepositoryContracts.csproj" Id="eefa7099-ff20-43a1-b200-9bd2b31a230e" />
   <Project Path="Services/Services.csproj" Id="7cf4edb3-96fe-4d86-be2e-be9c162af736" />
 </Solution>

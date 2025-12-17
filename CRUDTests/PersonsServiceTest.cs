@@ -1,8 +1,14 @@
-﻿using Entities;
+﻿using AutoFixture;
+using Entities;
+using FluentAssertions;
+using Microsoft.EntityFrameworkCore;
+using Moq;
+using RepositoryContracts;
 using ServiceContracts.Contracts;
 using ServiceContracts.DTOs;
 using ServiceContracts.Enums;
 using Services;
+using System.Linq.Expressions;
 using Xunit.Abstractions;
 
 namespace CRUDTests
@@ -11,142 +17,124 @@ namespace CRUDTests
     {
         private readonly IPersonsService _personsService;
         private readonly ICountriesService _countryService;
+
+        private readonly IPersonsRepository _personsRepository;
+        private readonly Mock<IPersonsRepository> _personsRepositoryMock;
+
+        private readonly ICountriesRepository _countriesRepository;
+        private readonly Mock<ICountriesRepository> _countriesRepositoryMock;
+
         private readonly ITestOutputHelper _testOutputHelper;
+        private readonly IFixture _fixture;
+
         public PersonsServiceTest(ITestOutputHelper testOutputHelper)
         {
-            _countryService = new CountriesService(false);
-            _personsService = new PersonsService(_countryService, false);
+            _fixture = new Fixture();
+            _personsRepositoryMock = new Mock<IPersonsRepository>();
+            _personsRepository = _personsRepositoryMock.Object;
+
+            _countriesRepositoryMock = new Mock<ICountriesRepository>();
+            _countriesRepository = _countriesRepositoryMock.Object;
+
+            // Configure AutoFixture to generate valid PersonAddRequest objects
+            _fixture.Customize<PersonAddRequest>(composer => composer
+                .With(x => x.DateOfBirth, () => DateTime.Now.AddYears(-Random.Shared.Next(18, 80)))
+                .With(x => x.Email, () => $"{Guid.NewGuid():N}@example.com"));
+
+            // Configure AutoFixture to generate valid Person objects
+            _fixture.Customize<Person>(composer => composer
+                .With(x => x.DateOfBirth, () => DateTime.Now.AddYears(-Random.Shared.Next(18, 80)))
+                .With(x => x.Email, () => $"{Guid.NewGuid():N}@example.com")
+                .With(x => x.Country, null as Country)
+                .With(x => x.Gender, "Male"));
+
+            _countryService = new CountriesService(_countriesRepository);
+            _personsService = new PersonsService(_personsRepository);
+
             _testOutputHelper = testOutputHelper;
         }
 
-        private List<PersonResponse> AddPeopleWithCountries()
+        private List<Person> CreateTestPersons()
         {
-            // Arrange
-            CountryAddRequest countryAddRequest1 = new CountryAddRequest()
+            List<Person> persons = new List<Person>()
             {
-                CountryName = "USA"
-            };
-            CountryAddRequest countryAddRequest2 = new CountryAddRequest()
-            {
-                CountryName = "Canada"
+                _fixture.Create<Person>(),
+                _fixture.Create<Person>(),
+                _fixture.Create<Person>(),
             };
 
-            CountryResponse countryResponse1 = _countryService.AddCountry(countryAddRequest1);
-            CountryResponse countryResponse2 = _countryService.AddCountry(countryAddRequest2);
-
-            PersonAddRequest personAddRequest1 = new PersonAddRequest()
-            {
-                PersonName = "John Smith",
-                Email = "john@example.com",
-                DateOfBirth = new DateTime(1990, 1, 1),
-                Address = "123 Main St",
-                CountryId = countryResponse1.CountryID,
-                Gender = GenderOptions.Male,
-                RecieveNewsLetters = true
-            };
-
-            PersonAddRequest personAddRequest2 = new PersonAddRequest()
-            {
-                PersonName = "Jane Doe",
-                Email = "jane@example.com",
-                DateOfBirth = new DateTime(1992, 5, 15),
-                Address = "456 Oak Ave",
-                CountryId = countryResponse2.CountryID,
-                Gender = GenderOptions.Female,
-                RecieveNewsLetters = false
-            };
-
-            PersonAddRequest personAddRequest3 = new PersonAddRequest()
-            {
-                PersonName = "Bob Johnson",
-                Email = "bob@example.com",
-                DateOfBirth = new DateTime(1988, 8, 20),
-                Address = "789 Elm St",
-                CountryId = countryResponse1.CountryID,
-                Gender = GenderOptions.Male,
-                RecieveNewsLetters = true
-            };
-
-            // Act
-
-            List<PersonAddRequest> personAddRequests = new List<PersonAddRequest>()
-            {
-                personAddRequest1, personAddRequest2, personAddRequest3
-            };
-
-            List<PersonResponse> personResponses = new List<PersonResponse>();
-
-            foreach (var personAddRequest in personAddRequests)
-            {
-                personResponses.Add(_personsService.AddPerson(personAddRequest));
-            }
-
-            return personResponses;
+            return persons;
         }
 
         #region AddPerson
 
         // When we supply null value as PersonAddRequest, then it should throw ArgumentNullException
         [Fact]
-        public void AddPerson_NullPerson()
+        public async Task AddPerson_NullPerson_ToBeArgumentNullException()
         {
             // Arrange
             PersonAddRequest? personAddRequest = null;
-            // Act & Assert
-            Assert.Throws<ArgumentNullException>(() => _personsService.AddPerson(personAddRequest!));
+            // Act
+            Func<Task> action = async () => await _personsService.AddPerson(personAddRequest);
+            // Assert
+            await action.Should().ThrowAsync<ArgumentNullException>();
         }
 
         // When we supply null value as PersonName, then it should throw ArgumentException
         [Fact]
-        public void AddPerson_NullPersonName()
+        public async Task AddPerson_NullPersonName_ToBeArgumentException()
         {
             // Arrange
-            PersonAddRequest? personAddRequest = new PersonAddRequest() { PersonName = null };
-            // Act & Assert
-            Assert.Throws<ArgumentException>(() => _personsService.AddPerson(personAddRequest!));
+            PersonAddRequest? personAddRequest = _fixture.Build<PersonAddRequest>()
+                .With(x => x.PersonName, null as string)
+                .Create();
+
+            Person person = personAddRequest.ToPerson();
+
+            // When PersonsRepository.AddPerson is called, it has to return the same "person" object
+            _personsRepositoryMock.Setup(x => x.AddPerson(It.IsAny<Person>())).ReturnsAsync(person);
+            // Act
+            Func<Task> action = async () => await _personsService.AddPerson(personAddRequest);
+            // Assert
+            await action.Should().ThrowAsync<ArgumentException>();
         }
 
         // When we supply proper person details, then it should add the person into the person list and return PersonResponse object with a newly generated PersonID
         [Fact]
-        public void AddPerson_ProperPersonDetails()
+        public async Task AddPerson_FullPersonDetails_ToBeSuccessful()
         {
             // Arrange
-            PersonAddRequest? personAddRequest = new PersonAddRequest()
-            {
-                PersonName = "John Doe",
-                Email = "John@example.com",
-                DateOfBirth = new DateTime(1990, 1, 1),
-                Address = "123 Main St",
-                CountryId = Guid.NewGuid(),
-                Gender = GenderOptions.Male,
-                RecieveNewsLetters = true
-            };
+            PersonAddRequest? personAddRequest = _fixture.Create<PersonAddRequest>();
+            Person person = personAddRequest.ToPerson();
+            PersonResponse personResponseExpected = person.ToPersonResponse();
+
+            _personsRepositoryMock.Setup(x => x.AddPerson(It.IsAny<Person>())).ReturnsAsync(person);
 
             // Act 
-            PersonResponse? personResponseFromAdd = _personsService.AddPerson(personAddRequest);
+            PersonResponse? personResponseFromAdd = await _personsService.AddPerson(personAddRequest);
+            personResponseExpected.PersonID = personResponseFromAdd.PersonID;
 
             // Assert
-            Assert.True(personResponseFromAdd.PersonId != Guid.Empty);
-            Assert.Contains(personResponseFromAdd, _personsService.GetAllPersons());
+            personResponseFromAdd.PersonID.Should().NotBe(Guid.Empty);
+            personResponseFromAdd.Should().Be(personResponseExpected);
         }
 
         [Fact]
-        public void AddPerson_AgeLessThan18()
+        public async Task AddPerson_AgeLessThan18_ToBeArgumentExceptio()
         {
             // Arrange
-            PersonAddRequest? personAddRequest = new PersonAddRequest()
-            {
-                PersonName = "Jane Doe",
-                Email = "Jane@example.com",
-                DateOfBirth = DateTime.Now.AddYears(-17), // 17 years old
-                Address = "456 Main St",
-                CountryId = Guid.NewGuid(),
-                Gender = GenderOptions.Female,
-                RecieveNewsLetters = false
-            };
+            PersonAddRequest? personAddRequest = _fixture.Build<PersonAddRequest>()
+                .With(x => x.DateOfBirth, () => DateTime.Now.AddYears(-Random.Shared.Next(0, 18)))
+                .Create();
+            Person person = personAddRequest.ToPerson();
 
-            // Act & Assert
-            Assert.Throws<ArgumentException>(() => _personsService.AddPerson(personAddRequest));
+            // When PersonsRepository.AddPerson is called, it has to return the same "person" object
+            _personsRepositoryMock.Setup(x => x.AddPerson(It.IsAny<Person>())).ReturnsAsync(person);
+
+            // Act
+            Func<Task> action = async () => await _personsService.AddPerson(personAddRequest);
+            // Assert
+            await action.Should().ThrowAsync<ArgumentException>();
         }
 
         #endregion
@@ -155,48 +143,33 @@ namespace CRUDTests
 
         // When we supply null value as personId, then it should return null
         [Fact]
-        public void GetPersonById_NullPersonId()
+        public async Task GetPersonById_NullPersonId_ToBeNull()
         {
             // Arrange
             Guid? personId = null;
 
             // Act
-            PersonResponse? personResponse = _personsService.GetPersonById(personId);
+            PersonResponse? personResponse = await _personsService.GetPersonById(personId);
 
             // Assert
-            Assert.Null(personResponse);
+            personResponse.Should().BeNull();
         }
 
         // When we supply a valid personId, it should return the corresponding PersonResponse object
         [Fact]
-        public void GetPersonById_ValidPersonId()
+        public async Task GetPersonById_ValidPersonId_ToBeSuccessful()
         {
 
             // Arrange
-            CountryAddRequest? countryAddRequest = new CountryAddRequest()
-            {
-                CountryName = "TestCountry"
-            };
+            Person? person = _fixture.Create<Person>();
+            PersonResponse personResponseExpected = person.ToPersonResponse();
 
-            var countryResponse = _countryService.AddCountry(countryAddRequest);
-
-            PersonAddRequest? personAddRequest = new PersonAddRequest()
-            {
-                PersonName = "Alice Smith",
-                Email = "Alice@gmail.com",
-                Address = "789 Main St",
-                Gender = GenderOptions.Female,
-                CountryId = countryResponse.CountryID,
-                DateOfBirth = new DateTime(1995, 5, 15),
-                RecieveNewsLetters = true
-            };
-
+            _personsRepositoryMock.Setup(x => x.GetPersonByID(It.IsAny<Guid>())).ReturnsAsync(person);
             // Act
-            PersonResponse personResponseFromAdd = _personsService.AddPerson(personAddRequest);
-            PersonResponse? personResponseFromGet = _personsService.GetPersonById(personResponseFromAdd.PersonId)!;
+            PersonResponse? personResponseFromGet = await _personsService.GetPersonById(person.PersonID)!;
 
-            // Arrange
-            Assert.Equal(personResponseFromAdd, personResponseFromGet);
+            // Assert
+            personResponseFromGet.Should().Be(personResponseExpected);
         }
 
         #endregion
@@ -205,47 +178,47 @@ namespace CRUDTests
 
         // When there are no persons in the system, GetAllPersons should return an empty list
         [Fact]
-        public void GetAllPersons_NoPersons()
+        public async Task GetAllPersons_NoPersons_ToBeEmpty()
         {
             // Arrange
+            _personsRepositoryMock.Setup(x => x.GetAllPersons()).ReturnsAsync(new List<Person>());
 
             // Act
-            List<PersonResponse> persons = _personsService.GetAllPersons();
+            List<PersonResponse> persons = await _personsService.GetAllPersons();
 
             // Assert
-            Assert.Empty(persons);
+            persons.Should().BeEmpty();
         }
 
         // First, we will add few persons; and then when we call GetAllPersons(), it should return all the added persons
         [Fact]
-        public void GetAllPersons_WithPersons()
+        public async Task GetAllPersons_WithPersons_ToBeSuccessful()
         {
             // Arrange
-            var personResponses = AddPeopleWithCountries();
+            List<Person> persons = CreateTestPersons();
+            List<PersonResponse> personResponsesListExpected = persons.Select(p => p.ToPersonResponse()).ToList();
 
             // Print Expected
             _testOutputHelper.WriteLine("Expected:");
-            foreach (var personResponse in personResponses)
+            foreach (var personResponse in personResponsesListExpected)
             {
                 _testOutputHelper.WriteLine(personResponse.ToString());
             }
 
-            List<PersonResponse> persons = _personsService.GetAllPersons();
+            _personsRepositoryMock.Setup(x => x.GetAllPersons()).ReturnsAsync(persons);
+
+            // Act
+            List<PersonResponse> personsListFromGet = await _personsService.GetAllPersons();
 
             // Print Actual
             _testOutputHelper.WriteLine("Actual:");
-            foreach (var person in persons)
+            foreach (var person in personsListFromGet)
             {
                 _testOutputHelper.WriteLine(person.ToString());
             }
 
             // Assert
-            Assert.Equal(3, persons.Count);
-
-            foreach (PersonResponse personResponse in personResponses)
-            {
-                Assert.Contains(personResponse, persons);
-            }
+            personsListFromGet.Should().BeEquivalentTo(personResponsesListExpected);
         }
 
         #endregion
@@ -254,67 +227,77 @@ namespace CRUDTests
 
         // When we supply searchString as null or empty, it should return all persons
         [Fact]
-        public void GetFilterdPersons_EmptySearchText()
+        public async Task GetFilterdPersons_EmptySearchText()
         {
             // Arrange
-            var personResponses = AddPeopleWithCountries();
+            List<Person> persons = CreateTestPersons();
+            List<PersonResponse> personResponsesListExpected = persons.Select(p => p.ToPersonResponse()).ToList();
+
+            _personsRepositoryMock.Setup(x => x.GetAllPersons()).ReturnsAsync(persons);
 
             // Print Expected
             _testOutputHelper.WriteLine("Expected:");
-            foreach (var personResponse in personResponses)
+            foreach (var personResponse in personResponsesListExpected)
             {
                 _testOutputHelper.WriteLine(personResponse.ToString());
             }
 
-            List<PersonResponse> persons = _personsService.GetFilteredPersons(nameof(Person.PersonName), "");
+            // Act
+            List<PersonResponse> personsFromGet = await _personsService.GetFilteredPersons(nameof(Person.PersonName), "");
 
             // Print Actual
             _testOutputHelper.WriteLine("Actual:");
-            foreach (var person in persons)
+            foreach (var person in personsFromGet)
             {
                 _testOutputHelper.WriteLine(person.ToString());
             }
 
             // Assert
-            Assert.Equal(3, persons.Count);
-
-            foreach (PersonResponse personResponse in personResponses)
-            {
-                Assert.Contains(personResponse, persons);
-            }
+            personsFromGet.Should().HaveCount(3);
+            personsFromGet.Should().BeEquivalentTo(personResponsesListExpected);
         }
 
         // First we will add few persons; and then we will search based on person name with some search string. It should return the matching persons
         [Fact]
-        public void GetFilterdPersons_SearchByPersonName()
+        public async Task GetFilterdPersons_SearchByPersonName()
         {
             // Arrange
-            var personResponses = AddPeopleWithCountries();
+            List<Person> persons = CreateTestPersons();
+            List<PersonResponse> allPersonResponses = persons.Select(p => p.ToPersonResponse()).ToList();
+
+            _personsRepositoryMock.Setup(x => x.GetFilteredPersons(It.IsAny<Expression<Func<Person, bool>>>()))
+                .ReturnsAsync((Expression<Func<Person, bool>> predicate) =>
+                {
+                    return persons.Where(predicate.Compile()).ToList();
+                });
 
             // Print Expected
-            _testOutputHelper.WriteLine("Expected:");
-            foreach (var personResponse in personResponses)
+            _testOutputHelper.WriteLine("Before Search:");
+            foreach (var personResponse in allPersonResponses)
             {
                 _testOutputHelper.WriteLine(personResponse.ToString());
             }
 
-            List<PersonResponse> persons = _personsService.GetFilteredPersons(nameof(PersonResponse.PersonName), "jo");
+            // Act
+            List<PersonResponse> personsFromSearch = await _personsService.GetFilteredPersons(nameof(PersonResponse.PersonName), "m");
 
             // Print Actual
-            _testOutputHelper.WriteLine("Actual:");
-            foreach (var person in persons)
+            _testOutputHelper.WriteLine("After Search:");
+            foreach (var person in personsFromSearch)
             {
                 _testOutputHelper.WriteLine(person.ToString());
             }
 
             // Assert
+            personsFromSearch.Should().OnlyContain(p =>
+                p.PersonName != null &&
+                p.PersonName.Contains("m", StringComparison.OrdinalIgnoreCase));
 
-            foreach (PersonResponse personResponse in personResponses)
-            {
-                if (personResponse.PersonName != null)
-                    if (personResponse.PersonName.Contains("jo", StringComparison.OrdinalIgnoreCase))
-                        Assert.Contains(personResponse, persons);
-            }
+            var expectedPersons = allPersonResponses.Where(p =>
+                p.PersonName != null &&
+                p.PersonName.Contains("m", StringComparison.OrdinalIgnoreCase)).ToList();
+
+            personsFromSearch.Should().BeEquivalentTo(expectedPersons);
         }
 
         #endregion
@@ -323,37 +306,34 @@ namespace CRUDTests
 
         // When we sort based on PersonName in DESC, it should return all persons sorted in descending order of PersonName
         [Fact]
-        public void GetSortedPersons()
+        public async Task GetSortedPersons_ToBeSuccessful()
         {
             // Arrange
-            var personResponsesFromAdd = AddPeopleWithCountries();
+            List<Person> persons = CreateTestPersons();
+            List<PersonResponse> personResponsesFromAdd = persons.Select(p => p.ToPersonResponse()).ToList();
+
+            _personsRepositoryMock.Setup(x => x.GetAllPersons()).ReturnsAsync(persons);
 
             // Print Expected
-            _testOutputHelper.WriteLine("Expected:");
+            _testOutputHelper.WriteLine("Before Sort:");
             foreach (var personResponse in personResponsesFromAdd)
             {
                 _testOutputHelper.WriteLine(personResponse.ToString());
             }
 
-            List<PersonResponse> allPersons = _personsService.GetAllPersons();
-
             // Act
-            List<PersonResponse> personsListFromSort = _personsService.GetSortedPersons(allPersons, nameof(PersonResponse.PersonName), SortOrderOptions.ASC);
+            List<PersonResponse> allPersons = await _personsService.GetAllPersons();
+            List<PersonResponse> personsListFromSort = await _personsService.GetSortedPersons(allPersons, nameof(PersonResponse.PersonName), SortOrderOptions.ASC);
 
             // Print Actual
-            _testOutputHelper.WriteLine("Actual:");
+            _testOutputHelper.WriteLine("After Sort:");
             foreach (var person in personsListFromSort)
             {
                 _testOutputHelper.WriteLine(person.ToString());
             }
-            personResponsesFromAdd = personResponsesFromAdd.OrderBy(temp => temp.PersonName).ToList();
 
             // Assert
-
-            for (int i = 0; i < personResponsesFromAdd.Count; i++)
-            {
-                Assert.Equal(personResponsesFromAdd[i], personsListFromSort[i]);
-            }
+            personsListFromSort.Should().BeInAscendingOrder(x => x.PersonName);
         }
 
 
@@ -363,57 +343,76 @@ namespace CRUDTests
 
         // When we supply null as PersonUpdateRequest, it should throw ArgumentNullException
         [Fact]
-        public void UpdatePerson_NullPersonUpdateRequest()
+        public async Task UpdatePerson_NullPersonUpdateRequest()
         {
             // Arrange
             PersonUpdateRequest? personUpdateRequest = null;
-            // Act & Assert
-            Assert.Throws<ArgumentNullException>(() => _personsService.UpdatePerson(personUpdateRequest!));
+
+            // Act
+            Func<Task> action = async () => await _personsService.UpdatePerson(personUpdateRequest!);
+
+            // Assert
+            await action.Should().ThrowAsync<ArgumentNullException>();
         }
 
-        // When we supply invalid person id as PersonUpdateRequest, it should throw ArgumentNullException
+        // When we supply invalid person id as PersonUpdateRequest, it should throw ArgumentException
         [Fact]
-        public void UpdatePerson_InvalidPersonID()
+        public async Task UpdatePerson_InvalidPersonID_ToBeArgumentException()
         {
             // Arrange
-            PersonUpdateRequest? personUpdateRequest = new PersonUpdateRequest() { PersonID = Guid.NewGuid() };
-            // Act & Assert
-            Assert.Throws<ArgumentException>(() => _personsService.UpdatePerson(personUpdateRequest!));
+            PersonUpdateRequest? personUpdateRequest = _fixture.Create<PersonUpdateRequest>();
+
+            _personsRepositoryMock.Setup(x => x.GetPersonByID(It.IsAny<Guid>())).ReturnsAsync(null as Person);
+
+            // Act
+            Func<Task> action = async () => await _personsService.UpdatePerson(personUpdateRequest!);
+
+            // Assert
+            await action.Should().ThrowAsync<ArgumentException>();
         }
 
         // When PersonName is null, it should throw ArgumentException
         [Fact]
-        public void UpdatePerson_PersonNameIsNull()
+        public async Task UpdatePerson_PersonNameIsNull_ToBeArgumentException()
         {
             // Arrange
-            var personResponses = AddPeopleWithCountries();
+            Person person = _fixture.Create<Person>();
+            PersonResponse personResponse = person.ToPersonResponse();
 
-            PersonUpdateRequest? personUpdateRequest = personResponses[0].ToPersonUpdateRequest();
+            PersonUpdateRequest? personUpdateRequest = personResponse.ToPersonUpdateRequest();
             personUpdateRequest.PersonName = null;
 
-            // Act & Assert
-            Assert.Throws<ArgumentException>(() => _personsService.UpdatePerson(personUpdateRequest));
+            // Act
+            Func<Task> action = async () => await _personsService.UpdatePerson(personUpdateRequest);
+
+            // Assert
+            await action.Should().ThrowAsync<ArgumentException>();
         }
 
         // First, add a new person and try to update the person name and email
         [Fact]
-        public void UpdatePerson_PersonFullDetailsUpdate()
+        public async Task UpdatePerson_PersonFullDetailsUpdate_ToBeSuccessful()
         {
             // Arrange
-            var personResponses = AddPeopleWithCountries();
+            Person person = _fixture.Create<Person>();
+            PersonResponse personResponseExpected = person.ToPersonResponse();
 
-            PersonUpdateRequest? personUpdateRequest = personResponses[0].ToPersonUpdateRequest();
-
+            PersonUpdateRequest? personUpdateRequest = personResponseExpected.ToPersonUpdateRequest();
             personUpdateRequest.PersonName = "Updated Name";
             personUpdateRequest.Email = "Updated@gmail.com";
 
-            // Act 
-            PersonResponse peronResponseFromUpdate = _personsService.UpdatePerson(personUpdateRequest);
+            Person updatedPerson = personUpdateRequest.ToPerson();
 
-            PersonResponse peronResponseFromGet = _personsService.GetPersonById(personResponses[0].PersonId)!;
+            _personsRepositoryMock.Setup(x => x.GetPersonByID(It.IsAny<Guid>())).ReturnsAsync(person);
+            _personsRepositoryMock.Setup(x => x.UpdatePerson(It.IsAny<Person>())).ReturnsAsync(updatedPerson);
+
+            // Act 
+            PersonResponse personResponseFromUpdate = await _personsService.UpdatePerson(personUpdateRequest);
 
             // Assert
-            Assert.Equal(peronResponseFromGet, peronResponseFromUpdate);
+            personResponseFromUpdate.PersonName.Should().Be("Updated Name");
+            personResponseFromUpdate.Email.Should().Be("Updated@gmail.com");
+            personResponseFromUpdate.PersonID.Should().Be(person.PersonID);
         }
 
 
@@ -423,42 +422,51 @@ namespace CRUDTests
 
         // If you supply an invalid PersonID, it should return false
         [Fact]
-        public void DeletePerson_InvalidPersonId()
+        public async Task DeletePerson_InvalidPersonId_ToBeFalse()
         {
             // Arrange
             Guid personId = Guid.NewGuid();
+
+            _personsRepositoryMock.Setup(x => x.GetPersonByID(It.IsAny<Guid>())).ReturnsAsync(null as Person);
+
             // Act
-            bool deleteResult = _personsService.DeletePerson(personId);
+            bool deleteResult = await _personsService.DeletePerson(personId);
+
             // Assert
-            Assert.False(deleteResult);
+            deleteResult.Should().BeFalse();
         }
 
         // if you supply a valid PersonID, it should delete the person and return true
         [Fact]
-        public void DeletePerson_ValidPersonId()
+        public async Task DeletePerson_ValidPersonId_ToBeSuccessful()
         {
             // Arrange
-            var personResponses = AddPeopleWithCountries();
-            Guid personId = personResponses[0].PersonId;
+            Person person = _fixture.Create<Person>();
+
+            _personsRepositoryMock.Setup(x => x.GetPersonByID(It.IsAny<Guid>())).ReturnsAsync(person);
+            _personsRepositoryMock.Setup(x => x.DeletePersonByID(It.IsAny<Guid>())).ReturnsAsync(true);
+
             // Act
-            bool deleteResult = _personsService.DeletePerson(personId);
-            PersonResponse? personResponseFromGet = _personsService.GetPersonById(personId);
+            bool deleteResult = await _personsService.DeletePerson(person.PersonID);
+
             // Assert
-            Assert.True(deleteResult);
-            Assert.Null(personResponseFromGet);
+            deleteResult.Should().BeTrue();
         }
 
         // if you supply a null personId
         [Fact]
-        public void DeletePerson_NullPersonId()
+        public async Task DeletePerson_NullPersonId_ToThrowArgumentNullException()
         {
             // Arrange
             Guid? personId = null;
-            // Act & Assert
-            Assert.Throws<ArgumentNullException>(() => _personsService.DeletePerson(personId));
 
+            // Act
+            Func<Task> action = async () => await _personsService.DeletePerson(personId);
 
-            #endregion
+            // Assert
+            await action.Should().ThrowAsync<ArgumentNullException>();
         }
+
+        #endregion
     }
 }

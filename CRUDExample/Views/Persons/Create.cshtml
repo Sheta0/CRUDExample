@@ -85,13 +85,13 @@
 
                             <!-- Country -->
                             <div class="col-md-6">
-                                <label asp-for="CountryId" class="form-label fw-semibold">
+                                <label asp-for="CountryID" class="form-label fw-semibold">
                                     <i class="bi bi-geo-alt me-1"></i>Country
                                 </label>
-                                <select asp-for="CountryId" class="form-select" asp-items="ViewBag.Countries">
+                                <select asp-for="CountryID" class="form-select" asp-items="ViewBag.Countries">
                                     <option value="">-- Select Country --</option>
                                 </select>
-                                <span asp-validation-for="CountryId" class="text-danger small"></span>
+                                <span asp-validation-for="CountryID" class="text-danger small"></span>
                             </div>
 
                             <!-- Address -->
@@ -106,8 +106,8 @@
                             <!-- Receive News Letters -->
                             <div class="col-12">
                                 <div class="form-check">
-                                    <input asp-for="RecieveNewsLetters" class="form-check-input" />
-                                    <label asp-for="RecieveNewsLetters" class="form-check-label">
+                                    <input asp-for="ReceiveNewsLetters" class="form-check-input" />
+                                    <label asp-for="ReceiveNewsLetters" class="form-check-label">
                                         <i class="bi bi-envelope-check me-1"></i>Subscribe to newsletters
                                     </label>
                                 </div>
