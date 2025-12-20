@@ -1,5 +1,8 @@
 ﻿using Entities;
+using Microsoft.Extensions.Logging;
 using RepositoryContracts;
+using Serilog;
+using SerilogTimings;
 using ServiceContracts.Contracts;
 using ServiceContracts.DTOs;
 using ServiceContracts.Enums;
@@ -8,7 +11,7 @@ using System.Linq.Expressions;
 
 namespace Services
 {
-    public class PersonsService(IPersonsRepository personsRepository) : IPersonsService
+    public class PersonsService(IPersonsRepository personsRepository, ILogger<PersonsService> logger, IDiagnosticContext diagnosticContext) : IPersonsService
     {
         public async Task<PersonResponse> AddPerson(PersonAddRequest? personAddRequest)
         {
@@ -36,6 +39,8 @@ namespace Services
 
         public async Task<List<PersonResponse>> GetAllPersons()
         {
+            logger.LogInformation("GetAllPersons method of PersonsService called.");
+
             var persons = await personsRepository.GetAllPersons();
 
             return persons.Select(person => person.ToPersonResponse()).ToList();
@@ -56,48 +61,58 @@ namespace Services
 
         public async Task<List<PersonResponse>> GetFilteredPersons(string searchBy, string? searchString)
         {
+            logger.LogInformation("GetFilteredPersons method of PersonsService called.");
+
             List<Person> persons;
 
-            // check if "searchBy" or "searchString" is null
-            if (string.IsNullOrEmpty(searchBy) || string.IsNullOrEmpty(searchString))
+            using (Operation.Time("Filtering persons from database"))
             {
-                persons = await personsRepository.GetAllPersons();
-            }
-            else
-            {
-                Expression<Func<Person, bool>> predicate = searchBy switch
+
+                // check if "searchBy" or "searchString" is null
+                if (string.IsNullOrEmpty(searchBy) || string.IsNullOrEmpty(searchString))
                 {
-                    nameof(PersonResponse.PersonName) => person => person.PersonName != null &&
-                                                                    person.PersonName.Contains(searchString),
+                    persons = await personsRepository.GetAllPersons();
+                }
+                else
+                {
+                    Expression<Func<Person, bool>> predicate = searchBy switch
+                    {
+                        nameof(PersonResponse.PersonName) => person => person.PersonName != null &&
+                                                                        person.PersonName.Contains(searchString),
 
-                    nameof(PersonResponse.Email) => person => person.Email != null &&
-                                                              person.Email.Contains(searchString),
+                        nameof(PersonResponse.Email) => person => person.Email != null &&
+                                                                  person.Email.Contains(searchString),
 
-                    nameof(PersonResponse.DateOfBirth) => person => person.DateOfBirth != null &&
-                                                                     person.DateOfBirth.Value.ToString("dd-MMMM-yyyy")
-                                                                     .Contains(searchString),
+                        nameof(PersonResponse.DateOfBirth) => person => person.DateOfBirth != null &&
+                                                                         person.DateOfBirth.Value.ToString("dd-MMMM-yyyy")
+                                                                         .Contains(searchString),
 
-                    nameof(PersonResponse.Gender) => person => person.Gender != null &&
-                                                               person.Gender.StartsWith(searchString),
+                        nameof(PersonResponse.Gender) => person => person.Gender != null &&
+                                                                   person.Gender.StartsWith(searchString),
 
-                    nameof(PersonResponse.CountryID) => person => person.Country != null &&
-                                                                person.Country.CountryName != null &&
-                                                                person.Country.CountryName.Contains(searchString),
+                        nameof(PersonResponse.CountryID) => person => person.Country != null &&
+                                                                    person.Country.CountryName != null &&
+                                                                    person.Country.CountryName.Contains(searchString),
 
-                    nameof(PersonResponse.Address) => person => person.Address != null &&
-                                                                person.Address.Contains(searchString),
+                        nameof(PersonResponse.Address) => person => person.Address != null &&
+                                                                    person.Address.Contains(searchString),
 
-                    _ => person => true
-                };
+                        _ => person => true
+                    };
 
-                persons = await personsRepository.GetFilteredPersons(predicate);
+                    persons = await personsRepository.GetFilteredPersons(predicate);
+                }
             }
+
+            diagnosticContext.Set("Persons", persons);
 
             return persons.Select(person => person.ToPersonResponse()).ToList();
         }
 
         public async Task<List<PersonResponse>> GetSortedPersons(List<PersonResponse> allPersons, string sortBy, SortOrderOptions sortOrder)
         {
+            logger.LogInformation("GetSortedPersons method of PersonsService called.");
+
             if (string.IsNullOrEmpty(sortBy))
                 return allPersons;
 

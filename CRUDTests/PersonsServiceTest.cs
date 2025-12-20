@@ -2,8 +2,10 @@
 using Entities;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using Moq;
 using RepositoryContracts;
+using Serilog;
 using ServiceContracts.Contracts;
 using ServiceContracts.DTOs;
 using ServiceContracts.Enums;
@@ -48,8 +50,11 @@ namespace CRUDTests
                 .With(x => x.Country, null as Country)
                 .With(x => x.Gender, "Male"));
 
+            var diagnosticContextMock = new Mock<IDiagnosticContext>().Object;
+            var loggerMock = new Mock<ILogger<PersonsService>>().Object;
+
             _countryService = new CountriesService(_countriesRepository);
-            _personsService = new PersonsService(_personsRepository);
+            _personsService = new PersonsService(_personsRepository, loggerMock, diagnosticContextMock);
 
             _testOutputHelper = testOutputHelper;
         }

@@ -1,11 +1,12 @@
 ﻿using Entities;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using RepositoryContracts;
 using System.Linq.Expressions;
 
 namespace Repositories
 {
-    public class PersonsRepository(AppDbContext appDbContext) : IPersonsRepository
+    public class PersonsRepository(AppDbContext appDbContext, ILogger<PersonsRepository> logger) : IPersonsRepository
     {
         public async Task<Person> AddPerson(Person person)
         {
@@ -28,13 +29,14 @@ namespace Repositories
 
         public async Task<List<Person>> GetAllPersons()
         {
+            logger.LogInformation("GetAllPersons called");
             return await appDbContext.Persons.Include(nameof(Person.Country)).ToListAsync();
         }
 
         public async Task<List<Person>> GetFilteredPersons(Expression<Func<Person, bool>> predicate)
         {
+            logger.LogInformation("GetFilteredPersons called");
             return await appDbContext.Persons.Include(nameof(Person.Country)).Where(predicate).ToListAsync();
-
         }
 
         public async Task<Person?> GetPersonByID(Guid personID)

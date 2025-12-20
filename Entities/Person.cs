@@ -4,8 +4,7 @@ using System.ComponentModel.DataAnnotations.Schema;
 namespace Entities
 {
     /// <summary>
-    /// Represents an individual person, including personal and contact information such as name, email address, date of
-    /// birth, and country.
+    /// Represents an individual person, including personal and contact information such as name, email address, date of birth, and country.
     /// </summary>
     public class Person
     {
@@ -29,5 +28,9 @@ namespace Entities
 
         [ForeignKey("CountryID")]
         public Country? Country { get; set; }
+
+        public override string ToString()
+        => $"PersonID: {PersonID}, PersonName: {PersonName}, Email: {Email}, DateOfBirth: {DateOfBirth}, Gender: {Gender}, Country: {Country?.CountryName}, Address: {Address}, ReceiveNewsLetters: {ReceiveNewsLetters}";
+
     }
 }
