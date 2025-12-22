@@ -3,10 +3,10 @@
     string displayName = ViewBag.DisplayName;
     string iconClass = ViewBag.IconClass;
     
-    string currentSearchBy = ViewBag.CurrentSearchBy;
-    string currentSearchString = ViewBag.CurrentSearchString;
-    string currentSortBy = ViewBag.CurrentSortBy;
-    string currentSortOrder = ViewBag.CurrentSortOrder.ToString();
+    string currentSearchBy = ViewBag.CurrentSearchBy ?? string.Empty;
+    string currentSearchString = ViewBag.CurrentSearchString ?? string.Empty;
+    string currentSortBy = ViewBag.CurrentSortBy ?? string.Empty;
+    string currentSortOrder = ViewBag.CurrentSortOrder?.ToString() ?? "ASC";
     
     string nextSortOrder = (currentSortBy == columnName && currentSortOrder == "ASC") ? "DESC" : "ASC";
     bool isCurrentSort = currentSortBy == columnName;

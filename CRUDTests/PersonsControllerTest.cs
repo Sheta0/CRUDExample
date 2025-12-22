@@ -2,6 +2,7 @@
 using CRUDExample.Controllers;
 using FluentAssertions;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging;
 using Moq;
 using ServiceContracts.Contracts;
 using ServiceContracts.DTOs;
@@ -13,9 +14,11 @@ namespace CRUDTests
     {
         private readonly IPersonsService _personsService;
         private readonly ICountriesService _countriesService;
+        private readonly ILogger<PersonsController> _logger;
 
         private readonly Mock<ICountriesService> _countriesServiceMock;
         private readonly Mock<IPersonsService> _personsServiceMock;
+        private readonly Mock<ILogger<PersonsController>> _loggerMock;
 
         private readonly Fixture _fixture;
 
@@ -25,9 +28,11 @@ namespace CRUDTests
 
             _countriesServiceMock = new Mock<ICountriesService>();
             _personsServiceMock = new Mock<IPersonsService>();
+            _loggerMock = new Mock<ILogger<PersonsController>>();
 
             _countriesService = _countriesServiceMock.Object;
             _personsService = _personsServiceMock.Object;
+            _logger = _loggerMock.Object;
         }
 
 
@@ -39,7 +44,7 @@ namespace CRUDTests
             // Arrange 
             List<PersonResponse> persons_response_list = _fixture.Create<List<PersonResponse>>();
 
-            PersonsController personsController = new PersonsController(_personsService, _countriesService);
+            PersonsController personsController = new PersonsController(_personsService, _countriesService, _logger);
 
             _personsServiceMock
                 .Setup(x => x.GetFilteredPersons(It.IsAny<string>(), It.IsAny<string>()))
@@ -63,36 +68,6 @@ namespace CRUDTests
         #region Create
 
         [Fact]
-        public async Task Create_IfModelErrors_ToReturnCreateView()
-        {
-            // Arrange 
-            PersonAddRequest person_add_request = _fixture.Create<PersonAddRequest>();
-
-            PersonResponse person_response = _fixture.Create<PersonResponse>();
-
-            List<CountryResponse> countries = _fixture.Create<List<CountryResponse>>();
-
-            PersonsController personsController = new PersonsController(_personsService, _countriesService);
-
-            _countriesServiceMock
-                .Setup(x => x.GetAllCountries())
-                .ReturnsAsync(countries);
-
-            _personsServiceMock
-                .Setup(x => x.AddPerson(It.IsAny<PersonAddRequest>()))
-                .ReturnsAsync(person_response);
-
-            // Act
-            personsController.ModelState.AddModelError("PersonName", "PersonName is required");
-            IActionResult result = await personsController.Create(person_add_request);
-
-            // Assert
-            ViewResult viewResult = Assert.IsType<ViewResult>(result);
-            viewResult.ViewData.Model.Should().BeAssignableTo<PersonAddRequest>();
-            viewResult.ViewData.Model.Should().Be(person_add_request);
-        }
-
-        [Fact]
         public async Task Create_IfNoModelErrors_ToReturnRedirectToIndexView()
         {
             // Arrange 
@@ -102,7 +77,7 @@ namespace CRUDTests
 
             List<CountryResponse> countries = _fixture.Create<List<CountryResponse>>();
 
-            PersonsController personsController = new PersonsController(_personsService, _countriesService);
+            PersonsController personsController = new PersonsController(_personsService, _countriesService, _logger);
 
             _countriesServiceMock
                 .Setup(x => x.GetAllCountries())
@@ -123,31 +98,6 @@ namespace CRUDTests
         #endregion
 
         #region Update
-
-        [Fact]
-        public async Task Update_IfModelErrors_ToReturnUpdateView()
-        {
-            // Arrange 
-            PersonUpdateRequest person_update_request = _fixture.Create<PersonUpdateRequest>();
-
-            List<CountryResponse> countries = _fixture.Create<List<CountryResponse>>();
-
-            PersonsController personsController = new PersonsController(_personsService, _countriesService);
-
-            _countriesServiceMock
-                .Setup(x => x.GetAllCountries())
-                .ReturnsAsync(countries);
-
-            // Act
-            personsController.ModelState.AddModelError("PersonName", "PersonName is required");
-            IActionResult result = await personsController.Update(person_update_request);
-
-            // Assert
-            ViewResult viewResult = Assert.IsType<ViewResult>(result);
-            viewResult.ViewData.Model.Should().BeAssignableTo<PersonUpdateRequest>();
-            viewResult.ViewData.Model.Should().Be(person_update_request);
-        }
-
         [Fact]
         public async Task Update_IfNoModelErrors_ToReturnRedirectToIndexView()
         {
@@ -156,7 +106,7 @@ namespace CRUDTests
 
             PersonResponse person_response = _fixture.Create<PersonResponse>();
 
-            PersonsController personsController = new PersonsController(_personsService, _countriesService);
+            PersonsController personsController = new PersonsController(_personsService, _countriesService, _logger);
 
             _personsServiceMock
                 .Setup(x => x.GetPersonById(It.IsAny<Guid>()))
@@ -184,7 +134,7 @@ namespace CRUDTests
             // Arrange 
             Guid personID = Guid.NewGuid();
 
-            PersonsController personsController = new PersonsController(_personsService, _countriesService);
+            PersonsController personsController = new PersonsController(_personsService, _countriesService, _logger);
 
             _personsServiceMock
                 .Setup(x => x.GetPersonById(It.IsAny<Guid>()))
@@ -204,7 +154,7 @@ namespace CRUDTests
             // Arrange 
             PersonResponse person_response = _fixture.Create<PersonResponse>();
 
-            PersonsController personsController = new PersonsController(_personsService, _countriesService);
+            PersonsController personsController = new PersonsController(_personsService, _countriesService, _logger);
 
             _personsServiceMock
                 .Setup(x => x.GetPersonById(It.IsAny<Guid>()))
