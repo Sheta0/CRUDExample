@@ -1,4 +1,5 @@
 <Solution>
+  <Project Path="Exceptions/Exceptions.csproj" Id="130f6937-1199-4e0d-b36c-f5038b6410e8" />
   <Project Path="F:/FINAL STEP/ASP.NET/Udemy/CRUDExample/CRUDExample/CRUDExample.csproj" />
   <Project Path="F:/FINAL STEP/ASP.NET/Udemy/CRUDExample/CRUDTests/CRUDTests.csproj" Id="ac7a9b1e-11b3-4020-ba91-4328a3a034ac" />
   <Project Path="F:/FINAL STEP/ASP.NET/Udemy/CRUDExample/Entities/Entities.csproj" Id="4915c238-e437-4029-8577-0e5a16e39d62" />

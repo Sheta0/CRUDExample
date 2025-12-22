@@ -1,7 +1,6 @@
 ﻿using CRUDExample.Filters;
 using CRUDExample.Filters.ActionFilters;
 using CRUDExample.Filters.AuthorizationFilters;
-using CRUDExample.Filters.ExceptionFilters;
 using CRUDExample.Filters.ResourceFilter;
 using CRUDExample.Filters.ResultFilters;
 using Microsoft.AspNetCore.Mvc;
@@ -14,7 +13,7 @@ namespace CRUDExample.Controllers
 {
     [Route("[controller]")]
     [ResponseHeaderFilterFactory("X-Custom-Key-PersonsController", "Custom-Value-PersonsController", 3)]
-    [TypeFilter(typeof(HandleExceptionFilter))]
+    //[TypeFilter(typeof(HandleExceptionFilter))]
     [TypeFilter(typeof(PersonsAlwaysRunResultFilter))]
     public class PersonsController(IPersonsService personsService, ICountriesService countriesService, ILogger<PersonsController> logger) : Controller
     {

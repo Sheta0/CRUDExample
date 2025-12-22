@@ -26,7 +26,7 @@ namespace CRUDExample.Filters.ActionFilters
 
                     personsController.ViewBag.Errors = personsController.ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage).ToList();
 
-                    var personRequest = context.ActionArguments["personRequest"];
+                    var personRequest = context.ActionArguments["personRequest"] as PersonAddRequest;
                     context.Result = personsController.View(personRequest); // shortcircuit the action execution (skips the next action filters and action) and return the view with the model
                 }
                 else

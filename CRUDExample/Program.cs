@@ -1,3 +1,4 @@
+using CRUDExample.Middlewares;
 using CRUDExample.StartupExtensions;
 using Microsoft.EntityFrameworkCore;
 using Serilog;
@@ -8,12 +9,18 @@ builder.ConfigureServices();
 
 var app = builder.Build();
 
-app.UseSerilogRequestLogging();
 
 if (builder.Environment.IsDevelopment())
 {
     app.UseDeveloperExceptionPage();
 }
+else
+{
+    app.UseExceptionHandler("/Error");
+    app.UseExceptionHandlingMiddleware();
+}
+
+app.UseSerilogRequestLogging();
 
 app.UseHttpLogging();
 

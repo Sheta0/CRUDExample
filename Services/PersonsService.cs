@@ -1,4 +1,5 @@
 ﻿using Entities;
+using Exceptions;
 using Microsoft.Extensions.Logging;
 using RepositoryContracts;
 using Serilog;
@@ -169,7 +170,7 @@ namespace Services
             Person? matchingPerson = await personsRepository.GetPersonByID(personUpdateRequest.PersonID);
             if (matchingPerson == null)
             {
-                throw new ArgumentException($"Person with ID {personUpdateRequest.PersonID} not found.", nameof(personUpdateRequest.PersonID));
+                throw new InvalidPersonIDException($"Person with ID {personUpdateRequest.PersonID} not found.");
             }
 
             // update person details

@@ -1,0 +1,58 @@
+﻿@{
+    ViewBag.Title = "Error";
+}
+
+<div class="container">
+    <div class="row mb-4">
+        <div class="col">
+            <div class="d-flex justify-content-center align-items-center" style="min-height: 60vh;">
+                <div class="text-center">
+                    <div class="mb-4">
+                        <i class="bi bi-exclamation-triangle-fill text-danger" style="font-size: 6rem;"></i>
+                    </div>
+                    <h1 class="display-4 fw-bold text-danger mb-3">Oops! Something Went Wrong</h1>
+                    <p class="lead text-muted mb-4">
+                        We're sorry, but an unexpected error has occurred. Our team has been notified and is working to fix the issue.
+                    </p>
+                    
+                    <div class="card shadow-sm mx-auto" style="max-width: 600px;">
+                        <div class="card-body">
+                            <h5 class="card-title text-start mb-3">
+                                <i class="bi bi-info-circle me-2"></i>What can you do?
+                            </h5>
+                            <ul class="list-unstyled text-start">
+                                <li class="mb-2">
+                                    <i class="bi bi-check-circle text-success me-2"></i>
+                                    Try refreshing the page
+                                </li>
+                                <li class="mb-2">
+                                    <i class="bi bi-check-circle text-success me-2"></i>
+                                    Go back to the previous page
+                                </li>
+                                <li class="mb-2">
+                                    <i class="bi bi-check-circle text-success me-2"></i>
+                                    Return to the home page
+                                </li>
+                                <li>
+                                    <i class="bi bi-check-circle text-success me-2"></i>
+                                    Contact support if the problem persists
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="mt-4 d-flex gap-3 justify-content-center flex-wrap">
+                        <a href="javascript:history.back()" class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-left me-1"></i>Go Back
+                        </a>
+                        <a asp-controller="Persons" asp-action="Index" class="btn btn-outline-primary">
+                            <i class="bi bi-people me-1"></i>View Persons
+                        </a>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
